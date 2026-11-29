@@ -1,0 +1,11 @@
+{
+  "name": "tsp-tax",
+  "displayName": "TSP 세무",
+  "description": "세무 스킬: 부가세 신고서 검토, 급여대장·원천세 신고, 법인세 검토·세액공제·감면, 양도소득세, 세법자문 회신, 법령검토",
+  "version": "1.0.0",
+  "author": {
+    "name": "hany202507 (원작자), TSP 사본"
+  },
+  "homepage": "https://github.com/hany202507/finance-ai-skills",
+  "license": "MIT"
+}
