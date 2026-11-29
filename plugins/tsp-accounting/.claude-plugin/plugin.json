@@ -2,7 +2,7 @@
   "name": "tsp-accounting",
   "displayName": "TSP 회계",
   "description": "회계·결산 스킬: 현금흐름표, 자금일보, 월 결산, 매입매출장 검토, 증권거래 전표, 리스회계(K-IFRS 1116), 회계기준 검토",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": {
     "name": "hany202507 (원작자), TSP 사본"
   },
