@@ -49,6 +49,16 @@ PLUGINS = {
             "회계기준검토": "accounting-standards-review",
         },
     },
+    "tsp-skill-tools": {
+        "displayName": "TSP 스킬 관리 도구",
+        "description": "스킬 관리자용: 이미 쓰는 스킬 폴더를 점검해 scripts·references·assets 로 나누는 스킬-구조-점검",
+        "src": "vendor",
+        "homepage": "https://github.com/minsooparkk/skill-structure-check",
+        "author": "minsooparkk (원작자), TSP 사본",
+        "skills": {
+            "skill-structure-check": ("skill-structure-check", "스킬-구조-점검"),
+        },
+    },
 }
 
 UPSTREAM = "https://github.com/hany202507/finance-ai-skills"
@@ -85,8 +95,12 @@ def main(version: str) -> None:
     entries = []
     for pname, spec in PLUGINS.items():
         pdir = OUT / pname
-        for ko, en in spec["skills"].items():
-            src = SRC / ko
+        src_root = ROOT / spec["src"] if "src" in spec else SRC
+        for folder, en in spec["skills"].items():
+            ko = folder
+            if isinstance(en, tuple):
+                en, ko = en
+            src = src_root / folder
             if not (src / "SKILL.md").exists():
                 raise SystemExit(f"원본 스킬 없음: {src}")
             dst = pdir / "skills" / en
@@ -98,13 +112,14 @@ def main(version: str) -> None:
             "displayName": spec["displayName"],
             "description": spec["description"],
             "version": version,
-            "author": {"name": "hany202507 (원작자), TSP 사본"},
-            "homepage": UPSTREAM,
+            "author": {"name": spec.get("author", "hany202507 (원작자), TSP 사본")},
+            "homepage": spec.get("homepage", UPSTREAM),
             "license": "MIT",
         }
         (pdir / ".claude-plugin" / "plugin.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        shutil.copy(ROOT / "LICENSE", pdir / "LICENSE")
+        lic = src_root / folder / "LICENSE" if "src" in spec else ROOT / "LICENSE"
+        shutil.copy(lic, pdir / "LICENSE")
         entries.append({
             "name": pname,
             "source": f"./plugins/{pname}",
@@ -114,7 +129,7 @@ def main(version: str) -> None:
     market = {
         "name": "tsp-finance",
         "owner": {"name": "TSP"},
-        "metadata": {"description": f"TSP 조직용 재무·회계·세무 스킬 (원본: {UPSTREAM}, MIT)", "version": version},
+        "metadata": {"description": "TSP 조직용 재무·회계·세무 스킬과 스킬 관리 도구 (원본 출처와 MIT 라이선스는 각 플러그인에 표기)", "version": version},
         "plugins": entries,
     }
     (ROOT / ".claude-plugin" / "marketplace.json").write_text(

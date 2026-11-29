@@ -1,0 +1,11 @@
+{
+  "name": "tsp-skill-tools",
+  "displayName": "TSP 스킬 관리 도구",
+  "description": "스킬 관리자용: 이미 쓰는 스킬 폴더를 점검해 scripts·references·assets 로 나누는 스킬-구조-점검",
+  "version": "1.1.0",
+  "author": {
+    "name": "minsooparkk (원작자), TSP 사본"
+  },
+  "homepage": "https://github.com/minsooparkk/skill-structure-check",
+  "license": "MIT"
+}
