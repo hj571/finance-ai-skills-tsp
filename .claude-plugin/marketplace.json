@@ -5,26 +5,26 @@
   },
   "metadata": {
     "description": "TSP 조직용 재무·회계·세무 스킬과 스킬 관리 도구 (원본 출처와 MIT 라이선스는 각 플러그인에 표기)",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "plugins": [
     {
       "name": "tsp-tax",
       "source": "./plugins/tsp-tax",
       "description": "세무 스킬: 부가세 신고서 검토, 급여대장·원천세 신고, 법인세 검토·세액공제·감면, 양도소득세, 세법자문 회신, 법령검토",
-      "version": "1.1.0"
+      "version": "1.2.0"
     },
     {
       "name": "tsp-accounting",
       "source": "./plugins/tsp-accounting",
-      "description": "회계·결산 스킬: 현금흐름표, 자금일보, 월 결산, 매입매출장 검토, 증권거래 전표, 리스회계(K-IFRS 1116), 회계기준 검토",
-      "version": "1.1.0"
+      "description": "회계·결산 스킬: 현금흐름표, 자금일보, 월 결산, 매입매출장 검토, 증권거래 전표, 리스회계(K-IFRS 1116), 회계기준 검토, 업무자동화 설계",
+      "version": "1.2.0"
     },
     {
       "name": "tsp-skill-tools",
       "source": "./plugins/tsp-skill-tools",
       "description": "스킬 관리자용: 이미 쓰는 스킬 폴더를 점검해 scripts·references·assets 로 나누는 스킬-구조-점검",
-      "version": "1.1.0"
+      "version": "1.2.0"
     }
   ]
 }

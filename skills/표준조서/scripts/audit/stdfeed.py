@@ -26,14 +26,25 @@ PARTY_LEGEND_PUBLIC = ("t/m: S = 기말 후 입금이 잔액 이상(조회 회�
 RISKS = ("기본", "낮음", "보통", "높음")      # definitions/sampling.yaml risk_levels
 
 
+STD_FILE = "표준조서입력.json"   # _색인 아래. 감사건.json 은 다른 스킬이 형식 검사를 하므로 칸을 더하지 않는다(2026-11-29)
+
+
 def std_inputs(d: Path) -> dict:
-    """공개판이 _색인/감사건.json 「std」 칸에 적어 둔 감사인 입력 {performance, risk}. 감사 건에는 이 칸이 없어 빈 dict."""
-    p = Path(d) / "_색인" / "감사건.json"
-    try:
-        v = json.loads(p.read_text(encoding="utf-8")).get("std") if p.is_file() else None
-    except (OSError, ValueError):
-        v = None
-    return v if isinstance(v, dict) else {}
+    """공개판 감사인 입력 {performance, risk, as_of}. _색인/표준조서입력.json 을 읽고, 0.4.3 까지 감사건.json 「std」 칸에
+    적던 값이 있으면 그 위에 새 파일 값을 얹는다. 둘 다 없으면 빈 dict."""
+    out: dict = {}
+    for name, key in (("감사건.json", "std"), (STD_FILE, None)):
+        p = Path(d) / "_색인" / name
+        try:
+            v = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else None
+        except (OSError, ValueError):
+            v = None
+        if isinstance(v, dict) and key:
+            v = v.get(key)
+        if isinstance(v, dict):
+            out.update(v)
+    return out
+
 
 # 표 위 줄(표본 설계)과 표 아래 줄. 받은자료가 없어도 자리를 잡아 두어 다시 씌울 때 칸이 밀리지 않게 한다
 LAYOUT = {
@@ -116,7 +127,7 @@ def _picked(c: _Cache) -> set:
 
 def ar_parties(c: _Cache) -> dict:
     """4000C .01 거래처별 잔액 명세. 엔진 4000C 「거래처별」 시트와 같은 줄(금액 상위 + 표본 · 신규 · 기말 후 취소, 나머지는 「기타」)."""
-    from .workpapers import skeleton
+    from .workpapers import skeleton, substantive
 
     pop = c.ar_pop()
     if not pop["rows"]:
@@ -125,6 +136,10 @@ def ar_parties(c: _Cache) -> dict:
                             else "받은자료 명세서 폴더에 넣으면 다시 씌울 때 채웁니다")}
     conf = c.confirms() or {}
     picked = _picked(c)
+    try:
+        ages = (substantive.aging(c.ctx()) or {}).get("by_party") or {}
+    except Exception:  # noqa: BLE001  연령표를 못 읽어도 거래처 명세는 쓴다
+        ages = {}
     top = skeleton.top_n(c.ctx()["defs"])
     shown, rest = skeleton.top_rows(pop["rows"], top, lambda r: r["amount"],
                                     keep=lambda r: r["party"] in picked or bool(r["new"]) or bool(r["cancelled"]))
@@ -134,7 +149,8 @@ def ar_parties(c: _Cache) -> dict:
                 (["기말 후 같은 거래처 매출 취소"] if r["cancelled"] else [])
         ticks = (["S"] if r["collected"] and r["collected"] >= r["amount"] else []) + \
                 (["C"] if str((conf.get(r["party"]) or {}).get("status") or "") == "회신 일치" else [])
-        rows.append({KEY: r["party"], "당기말": r["amount"], "비고": " · ".join(notes) or None, "t/m": " ".join(ticks) or None})
+        rows.append({KEY: r["party"], "당기말": r["amount"], "연령": ages.get(r["party"]), "비고": " · ".join(notes) or None,
+                     "t/m": " ".join(ticks) or None})
     if rest:
         rows.append({KEY: skeleton.others_label(rest), "당기말": sum(r["amount"] for r in rest), "비고": "금액 상위가 아닌 거래처 합계",
                      "t/m": None})
@@ -145,8 +161,16 @@ def ar_parties(c: _Cache) -> dict:
              PARTY_LEGEND_PUBLIC if stdmode.STANDALONE else PARTY_LEGEND]
     if rest:
         notes.append("거래처 " + skeleton.top_note(len(pop["rows"]), len(shown), len(rest), top, "표본 · 신규 · 기말 후 취소 거래처", pop["source"]))
+    total = sum(r["amount"] for r in pop["rows"]) + sum(x["amount"] for x in pop.get("excluded") or [])
+    if pop.get("tb") is not None and abs(total - pop["tb"]) >= 1:
+        # 명세서는 앞 판 시산표 기준이고 Lead 는 새 판 시산표라 금액이 달랐는데 알리지 않았다(2026-11-29 도담: 30,000,000)
+        notes.append(f"거래처 명세 합계 {total:,.0f}원이 시산표 매출채권 {pop['tb']:,.0f}원과 {total - pop['tb']:,.0f}원 다릅니다. "
+                     f"명세 출처({pop['source']})와 시산표의 판 · 기준일이 같은지 확인합니다.")
     groups = {skeleton.others_label(rest): [r["party"] for r in rest]} if rest else {}   # std roll 이 작년 금액을 「기타」 에 더할 때 쓴다
-    return {"rows": rows, "own": [KEY, "당기말", "비고", "t/m"], "key": KEY, "params": {}, "after": {}, "groups": groups,
+    own = [KEY, "당기말", "연령", "비고", "t/m"] if ages else [KEY, "당기말", "비고", "t/m"]
+    if ages:
+        notes.append("연령: 받은 연령분석표 · 대손충당금 연령표의 거래처별 구간(여러 구간이면 구간별 금액). 표의 구간이 실제와 맞는지는 .04 와 함께 본다.")
+    return {"rows": rows, "own": own, "key": KEY, "params": {}, "after": {}, "groups": groups,
             "source": pop["source"], "notes": notes}
 
 

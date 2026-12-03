@@ -590,7 +590,7 @@ def top_parties(d: Path, fy: date, n: int = 10) -> dict:
 # ---------------------------------------------------------------- 당기 회사제시와 전기 비교
 def _credit(code: int) -> bool:
     """더존 계정 대역에서 대변 성격(부채 · 자본 · 매출 · 영업외수익)."""
-    return 251 <= code <= 430 or 901 <= code <= 950
+    return 251 <= code <= 430 or 901 <= code <= 930   # 931 부터 영업외비용(이자비용 · 외환차손). 950 까지 보아 부호가 뒤집혔다(2026-11-29)
 
 
 def current_statement(d: Path) -> dict:
@@ -631,6 +631,14 @@ def big_changes(cur: dict, prior_fs: dict | None, threshold: int | None) -> dict
     for name in names:
         c = cur["lines"].get(name, cur["totals"].get(name))
         p = prior.get(name)
+        parts = []
+        if p is None:
+            # 전기는 「감가상각누계액(비품)」 · 「감가상각누계액(시설장치)」 처럼 나눠 적고 당기는 한 줄이면 나눈 줄을 더해 견준다
+            # (2026-11-29 도담: 당기 잔액 전체가 증감으로 잡혀 「전기 과목 없음」 이 됐다)
+            parts = [k for k in prior if k.startswith(name + "(") and k.endswith(")") and k not in cur["lines"]]
+            if parts and all(isinstance(prior[k], (int, float)) for k in parts):
+                p = sum(prior[k] for k in parts)
+                seen.update(parts)
         if p is None and name in cur["totals"]:
             continue
         seen.add(name)
