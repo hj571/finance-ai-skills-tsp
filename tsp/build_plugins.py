@@ -38,7 +38,7 @@ PLUGINS = {
     },
     "tsp-accounting": {
         "displayName": "TSP 회계",
-        "description": "회계·결산 스킬: 현금흐름표, 자금일보, 월 결산, 매입매출장 검토, 증권거래 전표, 리스회계(K-IFRS 1116), 회계기준 검토",
+        "description": "회계·결산 스킬: 현금흐름표, 자금일보, 월 결산, 매입매출장 검토, 증권거래 전표, 리스회계(K-IFRS 1116), 회계기준 검토, 업무자동화 설계",
         "skills": {
             "현금흐름표": "cash-flow-statement",
             "자금일보": "daily-cash-report",
@@ -47,6 +47,7 @@ PLUGINS = {
             "증권거래전표": "securities-journal",
             "리스회계": "lease-accounting",
             "회계기준검토": "accounting-standards-review",
+            "업무자동화설계": "work-automation-design",
         },
     },
     "tsp-skill-tools": {
